@@ -1,2 +1,7 @@
+com\example\Controller\StudentController.class
+com\example\repository\AbilityProfileRepository.class
+com\example\entity\AbilityProfile.class
+com\example\entity\Student.class
 com\example\Application.class
-com\example\Controller\Controller.class
+com\example\repository\StudentRepository.class
+com\example\service\StudentService.class

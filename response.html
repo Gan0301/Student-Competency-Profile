@@ -1,0 +1,98 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>学生个人发展服务平台</title>
+  <style>body{font-family:Arial;margin:20px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:8px}</style>
+  </head>
+<body>
+  <h1>学生个人发展服务平台</h1>
+  <section>
+    <h2>新增学生</h2>
+    <input id="name" placeholder="姓名"> <input id="email" placeholder="邮箱"> <input id="major" placeholder="专业">
+    <button id="createBtn">创建</button>
+  </section>
+
+  <section>
+    <h2>学生列表</h2>
+    <table id="studentsTable">
+      <thead><tr><th>ID</th><th>姓名</th><th>邮箱</th><th>专业</th><th>画像</th><th>操作</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <template id="profileTemplate">
+    <div>
+      <label>领导力:<input name="leadership" type="number" min="0" max="100"></label>
+      <label>编程:<input name="coding" type="number" min="0" max="100"></label>
+      <label>沟通:<input name="communication" type="number" min="0" max="100"></label>
+      <button class="saveProfile">保存画像</button>
+    </div>
+  </template>
+
+  <script>
+    async function fetchStudents(){
+      const r = await fetch('/api/students');
+      const list = await r.json();
+      const tbody = document.querySelector('#studentsTable tbody'); tbody.innerHTML='';
+      list.forEach(s=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${s.id}</td><td>${s.name||''}</td><td>${s.email||''}</td><td>${s.major||''}</td><td id="p${s.id}"></td><td></td>`;
+        const tdOp = tr.querySelector('td:last-child');
+        const viewBtn = document.createElement('button'); viewBtn.textContent='编辑画像';
+        viewBtn.onclick = ()=> showProfile(s);
+        tdOp.appendChild(viewBtn);
+        tbody.appendChild(tr);
+        renderProfileCell(s);
+      });
+    }
+
+    function renderProfileCell(s){
+      const cell = document.getElementById('p'+s.id);
+      if(!cell) return;
+      if(s.abilityProfile){
+        cell.textContent = `L:${s.abilityProfile.leadership} C:${s.abilityProfile.coding} M:${s.abilityProfile.communication} (score:${(s.abilityProfile.leadership + s.abilityProfile.coding + s.abilityProfile.communication)/3})`;
+      } else cell.textContent = '未设置';
+    }
+
+    function showProfile(s){
+      const tpl = document.getElementById('profileTemplate');
+      const node = tpl.content.cloneNode(true);
+      const div = document.createElement('div');
+      div.appendChild(node);
+      const existing = document.getElementById('profileEditor');
+      if(existing) existing.remove();
+      div.id='profileEditor';
+      document.body.appendChild(div);
+      if(s.abilityProfile){
+        div.querySelector('[name=leadership]').value = s.abilityProfile.leadership || 0;
+        div.querySelector('[name=coding]').value = s.abilityProfile.coding || 0;
+        div.querySelector('[name=communication]').value = s.abilityProfile.communication || 0;
+      }
+      div.querySelector('.saveProfile').onclick = async ()=>{
+        const profile = {
+          leadership: +div.querySelector('[name=leadership]').value,
+          coding: +div.querySelector('[name=coding]').value,
+          communication: +div.querySelector('[name=communication]').value
+        };
+        const res = await fetch('/api/students/'+s.id+'/profile',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(profile)});
+        if(res.ok){
+          const p = await res.json();
+          s.abilityProfile = p; renderProfileCell(s);
+          div.remove();
+        } else alert('保存失败');
+      }
+    }
+
+    document.getElementById('createBtn').onclick = async ()=>{
+      const name = document.getElementById('name').value;
+      const email = document.getElementById('email').value;
+      const major = document.getElementById('major').value;
+      const res = await fetch('/api/students',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,major})});
+      if(res.ok){ fetchStudents(); document.getElementById('name').value='';document.getElementById('email').value='';document.getElementById('major').value=''; }
+    }
+
+    fetchStudents();
+  </script>
+</body>
+</html>
