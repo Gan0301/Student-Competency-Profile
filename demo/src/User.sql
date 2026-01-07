@@ -18,6 +18,18 @@ CREATE TABLE IF NOT EXISTS students (
     CONSTRAINT fk_profile FOREIGN KEY (ability_profile_id) REFERENCES ability_profiles(id)
 );
 
--- 示例数据
+-- 用户表
+CREATE TABLE IF NOT EXISTS sys_user (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(100) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL
+);
+
+-- 示例学生数据
 INSERT INTO students (name,email,major) VALUES ('张三','zhangsan@example.com','计算机科学');
 INSERT INTO students (name,email,major) VALUES ('李四','lisi@example.com','经济学');
+
+-- 测试用户数据（注意：生产环境应使用加密密码）
+INSERT INTO sys_user (username, password) VALUES ('admin', '123456');
+INSERT INTO sys_user (username, password) VALUES ('user', '123456');
+INSERT INTO sys_user (username, password) VALUES ('test', 'test123');
